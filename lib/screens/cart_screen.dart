@@ -1,9 +1,10 @@
 // cart_screen.dart
 import 'package:flutter/material.dart';
-import 'package:cached_network_image/cached_network_image.dart';
+
 import 'package:dio/dio.dart';
 import '../services/api_service.dart';
 import 'checkout_screen.dart';
+import '../widgets/common_image.dart';
 
 class CartScreen extends StatefulWidget {
   final int? retailerId;
@@ -304,27 +305,13 @@ class _CartScreenState extends State<CartScreen> {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(8),
-                          child: CachedNetworkImage(
-                            imageUrl: item.imageUrl,
-                            width: 80,
-                            height: 80,
-                            fit: BoxFit.cover,
-                            placeholder: (context, url) => Container(
-                              width: 80,
-                              height: 80,
-                              color: Colors.grey[200],
-                            ),
-                            errorWidget: (context, error, stackTrace) {
-                              return Container(
-                                width: 80,
-                                height: 80,
-                                color: Colors.grey[300],
-                                child: const Icon(Icons.image_not_supported),
-                              );
-                            },
-                          ),
+                        CommonImage(
+                          imageUrl: item.imageUrl,
+                          width: 80,
+                          height: 80,
+                          memCacheWidth: 240,
+                          memCacheHeight: 240,
+                          fit: BoxFit.cover,
                         ),
                         const SizedBox(width: 12),
                         Expanded(

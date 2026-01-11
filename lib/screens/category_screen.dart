@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:cached_network_image/cached_network_image.dart';
+
 import '../services/api_service.dart';
 import '../models/category.dart';
 import 'category_products_screen.dart';
+import '../widgets/common_image.dart';
 
 class CategoryScreen extends StatefulWidget {
   final int? retailerId;
@@ -122,7 +123,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
                       decoration: BoxDecoration(
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withOpacity(0.05),
+                            color: Colors.black.withValues(alpha: 0.05),
                             blurRadius: 10,
                             offset: const Offset(0, 4),
                           ),
@@ -199,34 +200,16 @@ class _CategoryScreenState extends State<CategoryScreen> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(20),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.04),
-              blurRadius: 12,
-              offset: const Offset(0, 6),
-            ),
-          ],
+          border: Border.all(color: Colors.grey.shade200),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(
               flex: 3,
-              child: ClipRRect(
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(20),
-                ),
-                child: category.image != null && category.image!.isNotEmpty
-                    ? CachedNetworkImage(
-                        imageUrl: category.image!,
-                        fit: BoxFit.cover,
-                        placeholder: (context, url) =>
-                            _buildFallbackCover(categoryColor, category.name),
-                        errorWidget: (context, error, stackTrace) =>
-                            _buildFallbackCover(categoryColor, category.name),
-                      )
-                    : _buildFallbackCover(categoryColor, category.name),
-              ),
+              child: category.image != null && category.image!.isNotEmpty
+                  ? CommonImage(imageUrl: category.image!, fit: BoxFit.cover)
+                  : _buildFallbackCover(categoryColor, category.name),
             ),
             Expanded(
               flex: 1,
@@ -265,7 +248,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [color.withOpacity(0.8), color.withOpacity(0.4)],
+          colors: [color.withValues(alpha: 0.8), color.withValues(alpha: 0.4)],
         ),
       ),
       child: Center(

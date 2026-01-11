@@ -1,11 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:cached_network_image/cached_network_image.dart';
+
 import 'package:intl/intl.dart';
 import '../services/api_service.dart';
 import '../screens/order_chat_screen.dart';
 import '../services/notification_service.dart';
+import '../widgets/common_image.dart';
 
 class OrderDetailScreen extends StatefulWidget {
   final int orderId;
@@ -427,28 +428,11 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   padding: const EdgeInsets.symmetric(vertical: 8.0),
                   child: Row(
                     children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: CachedNetworkImage(
-                          imageUrl: ApiService().formatImageUrl(
-                            item['product_image'],
-                          ),
-                          width: 60,
-                          height: 60,
-                          fit: BoxFit.cover,
-                          placeholder: (context, url) => Container(
-                            width: 60,
-                            height: 60,
-                            color: Colors.grey[200],
-                          ),
-                          errorWidget: (context, error, stackTrace) =>
-                              Container(
-                                width: 60,
-                                height: 60,
-                                color: Colors.grey[200],
-                                child: const Icon(Icons.image_not_supported),
-                              ),
-                        ),
+                      CommonImage(
+                        imageUrl: item['product_image'],
+                        width: 60,
+                        height: 60,
+                        fit: BoxFit.cover,
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -645,7 +629,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   width: double.infinity,
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: Colors.green.withOpacity(0.1),
+                    color: Colors.green.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(color: Colors.green),
                   ),

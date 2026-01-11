@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:cached_network_image/cached_network_image.dart';
+
 import '../services/api_service.dart';
 import '../models/wishlist_item.dart';
+import '../widgets/common_image.dart';
 
 class WishlistScreen extends StatefulWidget {
   const WishlistScreen({super.key});
@@ -92,17 +93,11 @@ class _WishlistScreenState extends State<WishlistScreen> {
                   ),
                   child: ListTile(
                     leading: item.productImage != null
-                        ? CachedNetworkImage(
-                            imageUrl: ApiService().formatImageUrl(
-                              item.productImage,
-                            ),
+                        ? CommonImage(
+                            imageUrl: item.productImage,
                             width: 50,
                             height: 50,
                             fit: BoxFit.cover,
-                            placeholder: (context, url) =>
-                                Container(color: Colors.grey[200]),
-                            errorWidget: (ctx, _, __) =>
-                                const Icon(Icons.image_not_supported),
                           )
                         : const Icon(Icons.shopping_bag),
                     title: Text(item.productName),

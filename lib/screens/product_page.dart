@@ -3,6 +3,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:dio/dio.dart';
 import '../models/product.dart';
 import '../services/api_service.dart';
+import '../widgets/common_image.dart';
 
 class ProductPage extends StatefulWidget {
   final Product product;
@@ -77,8 +78,6 @@ class _ProductPageState extends State<ProductPage> {
   Widget build(BuildContext context) {
     final TextTheme textTheme = Theme.of(context).textTheme;
 
-    final String imageUrl = ApiService().formatImageUrl(widget.product.image);
-
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.product.name),
@@ -102,25 +101,31 @@ class _ProductPageState extends State<ProductPage> {
                   ? PageView.builder(
                       itemCount: widget.product.images.length,
                       itemBuilder: (context, index) {
-                        final imgUrl = ApiService().formatImageUrl(
-                          widget.product.images[index],
-                        );
-                        return CachedNetworkImage(
-                          imageUrl: imgUrl,
-                          placeholder: (context, url) =>
-                              const Center(child: CircularProgressIndicator()),
-                          errorWidget: (context, url, error) =>
-                              const Icon(Icons.error),
+                        // return CachedNetworkImage(
+                        //   imageUrl: imgUrl,
+                        //   placeholder: (context, url) =>
+                        //       const Center(child: CircularProgressIndicator()),
+                        //   errorWidget: (context, url, error) =>
+                        //       const Icon(Icons.error),
+                        //   fit: BoxFit.cover,
+                        // );
+
+                        return CommonImage(
+                          imageUrl: widget.product.images[index],
                           fit: BoxFit.cover,
                         );
                       },
                     )
-                  : CachedNetworkImage(
-                      imageUrl: imageUrl,
-                      placeholder: (context, url) =>
-                          const Center(child: CircularProgressIndicator()),
-                      errorWidget: (context, url, error) =>
-                          const Icon(Icons.error),
+                  // : CachedNetworkImage(
+                  //     imageUrl: imageUrl,
+                  //     placeholder: (context, url) =>
+                  //         const Center(child: CircularProgressIndicator()),
+                  //     errorWidget: (context, url, error) =>
+                  //         const Icon(Icons.error),
+                  //     fit: BoxFit.cover,
+                  //   ),
+                  : CommonImage(
+                      imageUrl: widget.product.image,
                       fit: BoxFit.cover,
                     ),
             ),
