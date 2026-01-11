@@ -125,58 +125,44 @@ class _ProductCardState extends State<ProductCard> {
                   constraints: const BoxConstraints(maxHeight: 250),
                   child: AspectRatio(
                     aspectRatio: 1,
-                    child: kIsWeb
-                        ? Image.network(
-                            imageUrl,
-                            width: double.infinity,
-                            fit: BoxFit.cover,
-                            loadingBuilder: (context, child, loadingProgress) {
-                              if (loadingProgress == null) return child;
-                              return Container(
-                                color: Colors.grey[100],
-                                child: const Center(
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                ),
-                              );
-                            },
-                            errorBuilder: (context, error, stackTrace) {
-                              debugPrint(
-                                'Web Image Load Error for $imageUrl: $error',
-                              );
-                              return Container(
-                                color: Colors.grey[100],
-                                child: const Icon(
-                                  Icons.broken_image,
-                                  color: Colors.grey,
-                                ),
-                              );
-                            },
-                          )
-                        : CachedNetworkImage(
-                            imageUrl: imageUrl,
-                            width: double.infinity,
-                            fit: BoxFit.cover,
-                            placeholder: (context, url) => Container(
-                              color: Colors.grey[100],
-                              child: const Center(
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
+                    child: CachedNetworkImage(
+                      imageUrl: imageUrl,
+                      width: double.infinity,
+                      fit: BoxFit.cover,
+                      placeholder: (context, url) => Container(
+                        color: Colors.grey[100],
+                        child: const Center(
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                      ),
+                      errorWidget: (context, url, error) {
+                        debugPrint('Image Load Error for $url: $error');
+                        return Container(
+                          color: Colors.grey[100],
+                          padding: const EdgeInsets.all(4),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(
+                                Icons.broken_image,
+                                color: Colors.grey,
                               ),
-                            ),
-                            errorWidget: (context, url, error) {
-                              debugPrint('Image Load Error for $url: $error');
-                              return Container(
-                                color: Colors.grey[100],
-                                child: const Icon(
-                                  Icons.broken_image,
+                              const SizedBox(height: 4),
+                              Text(
+                                error.toString(),
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontSize: 8,
                                   color: Colors.grey,
                                 ),
-                              );
-                            },
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
                           ),
+                        );
+                      },
+                    ),
                   ),
                 ),
                 if (product.discountPercent > 0)
