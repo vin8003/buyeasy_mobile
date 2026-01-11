@@ -75,7 +75,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.grey[50],
+      backgroundColor: Colors.white,
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : _errorMessage.isNotEmpty
@@ -83,6 +83,8 @@ class _CategoryScreenState extends State<CategoryScreen> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
+                  Icon(Icons.error_outline, size: 48, color: Colors.red[300]),
+                  const SizedBox(height: 16),
                   Text(
                     _errorMessage,
                     style: const TextStyle(color: Colors.red),
@@ -98,50 +100,47 @@ class _CategoryScreenState extends State<CategoryScreen> {
           : CustomScrollView(
               slivers: [
                 SliverAppBar(
-                  expandedHeight: 120.0,
+                  expandedHeight: 110.0,
                   floating: true,
                   pinned: true,
                   elevation: 0,
                   backgroundColor: Colors.white,
+                  surfaceTintColor: Colors.white,
                   flexibleSpace: FlexibleSpaceBar(
+                    titlePadding: const EdgeInsets.only(bottom: 16),
+                    centerTitle: true,
                     title: const Text(
-                      'Explore Categories',
+                      'All Categories',
                       style: TextStyle(
-                        color: Colors.black87,
+                        color: Colors.black,
                         fontWeight: FontWeight.bold,
                         fontSize: 18,
                       ),
                     ),
-                    centerTitle: true,
-                    background: Container(color: Colors.white),
                   ),
                 ),
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                     child: Container(
+                      height: 50,
                       decoration: BoxDecoration(
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.05),
-                            blurRadius: 10,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
+                        color: Colors.grey[100],
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: Colors.grey[200]!),
                       ),
                       child: TextField(
                         controller: _searchController,
                         decoration: InputDecoration(
                           hintText: 'Search categories...',
-                          prefixIcon: const Icon(Icons.search),
-                          filled: true,
-                          fillColor: Colors.white,
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(15),
-                            borderSide: BorderSide.none,
+                          hintStyle: TextStyle(color: Colors.grey[500]),
+                          prefixIcon: Icon(
+                            Icons.search,
+                            color: Colors.grey[600],
                           ),
+                          border: InputBorder.none,
                           contentPadding: const EdgeInsets.symmetric(
-                            vertical: 0,
+                            vertical: 14,
                           ),
                         ),
                       ),
@@ -151,9 +150,16 @@ class _CategoryScreenState extends State<CategoryScreen> {
                 if (_filteredCategories.isEmpty)
                   const SliverFillRemaining(
                     child: Center(
-                      child: Text(
-                        'No categories found matching your search.',
-                        style: TextStyle(color: Colors.grey),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.search_off, size: 64, color: Colors.grey),
+                          SizedBox(height: 16),
+                          Text(
+                            'No categories found matching your search.',
+                            style: TextStyle(color: Colors.grey),
+                          ),
+                        ],
                       ),
                     ),
                   )
@@ -166,7 +172,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
                             crossAxisCount: 2,
                             crossAxisSpacing: 16,
                             mainAxisSpacing: 16,
-                            childAspectRatio: 0.82,
+                            childAspectRatio: 0.9, // Taller cards
                           ),
                       delegate: SliverChildBuilderDelegate((context, index) {
                         final category = _filteredCategories[index];
@@ -181,8 +187,20 @@ class _CategoryScreenState extends State<CategoryScreen> {
   }
 
   Widget _buildCategoryCard(Category category) {
-    final Color categoryColor =
-        Colors.primaries[category.name.length % Colors.primaries.length];
+    // Determine color based on name hash for consistency
+    final int hash = category.name.codeUnits.fold(0, (p, c) => p + c);
+    final List<Color> pastelColors = [
+      const Color(0xFFE3F2FD), // Blue
+      const Color(0xFFE8F5E9), // Green
+      const Color(0xFFFFF3E0), // Orange
+      const Color(0xFFF3E5F5), // Purple
+      const Color(0xFFFFEBEE), // Red
+      const Color(0xFFFFF8E1), // Amber
+    ];
+    final Color bgColor = pastelColors[hash % pastelColors.length];
+    final Color accentColor = HSLColor.fromColor(
+      bgColor,
+    ).withLightness(0.4).toColor();
 
     return GestureDetector(
       onTap: () {
@@ -198,41 +216,60 @@ class _CategoryScreenState extends State<CategoryScreen> {
       },
       child: Container(
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: Colors.grey.shade200),
+          color: bgColor,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: Colors.white, width: 2),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.05),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
         ),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(
               flex: 3,
-              child: category.image != null && category.image!.isNotEmpty
-                  ? CommonImage(imageUrl: category.image!, fit: BoxFit.cover)
-                  : _buildFallbackCover(categoryColor, category.name),
+              child: Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: category.image != null && category.image!.isNotEmpty
+                    ? Hero(
+                        tag: 'cat_${category.name}',
+                        child: CommonImage(
+                          imageUrl: category.image!,
+                          fit: BoxFit.contain,
+                        ),
+                      )
+                    : Icon(
+                        _getCategoryIcon(category.name),
+                        size: 48,
+                        color: accentColor,
+                      ),
+              ),
             ),
             Expanded(
               flex: 1,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 8,
+              child: Container(
+                width: double.infinity,
+                alignment: Alignment.center,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.6),
+                  borderRadius: const BorderRadius.vertical(
+                    bottom: Radius.circular(14),
+                  ),
                 ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      category.name,
-                      textAlign: TextAlign.center,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.black87,
-                      ),
-                    ),
-                  ],
+                child: Text(
+                  category.name,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.black87,
+                  ),
                 ),
               ),
             ),
@@ -242,24 +279,10 @@ class _CategoryScreenState extends State<CategoryScreen> {
     );
   }
 
-  Widget _buildFallbackCover(Color color, String name) {
-    return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [color.withValues(alpha: 0.8), color.withValues(alpha: 0.4)],
-        ),
-      ),
-      child: Center(
-        child: Icon(_getCategoryIcon(name), size: 40, color: Colors.white),
-      ),
-    );
-  }
-
   IconData _getCategoryIcon(String name) {
     name = name.toLowerCase();
-    if (name.contains('fruit') || name.contains('vegetable')) return Icons.eco;
+    if (name.contains('fruit') || name.contains('vegetable'))
+      return Icons.eco_outlined;
     if (name.contains('dairy') ||
         name.contains('milk') ||
         name.contains('egg')) {
@@ -270,7 +293,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
         name.contains('juice')) {
       return Icons.local_drink_outlined;
     }
-    if (name.contains('snack')) return Icons.fastfood_outlined;
+    if (name.contains('snack')) return Icons.cookie_outlined;
     if (name.contains('bakery')) return Icons.bakery_dining_outlined;
     if (name.contains('meat') || name.contains('fish')) {
       return Icons.set_meal_outlined;

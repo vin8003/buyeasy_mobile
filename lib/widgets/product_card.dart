@@ -31,8 +31,6 @@ class _ProductCardState extends State<ProductCard>
     _isWishlisted = widget.isWishlisted;
   }
 
-  // ... methods ...
-
   Future<void> _addToCart(BuildContext context) async {
     try {
       final response = await ApiService().addToCart(widget.product.id, 1);
@@ -42,6 +40,7 @@ class _ProductCardState extends State<ProductCard>
             SnackBar(
               content: Text('${widget.product.name} added to cart'),
               backgroundColor: Colors.green,
+              behavior: SnackBarBehavior.floating,
               duration: const Duration(seconds: 1),
             ),
           );
@@ -53,6 +52,7 @@ class _ProductCardState extends State<ProductCard>
           const SnackBar(
             content: Text('Failed to add to cart'),
             backgroundColor: Colors.red,
+            behavior: SnackBarBehavior.floating,
           ),
         );
       }
@@ -72,6 +72,7 @@ class _ProductCardState extends State<ProductCard>
             SnackBar(
               content: Text('${widget.product.name} added to wishlist'),
               backgroundColor: Colors.pinkAccent,
+              behavior: SnackBarBehavior.floating,
               duration: const Duration(seconds: 1),
             ),
           );
@@ -82,6 +83,7 @@ class _ProductCardState extends State<ProductCard>
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text('${widget.product.name} removed from wishlist'),
+              behavior: SnackBarBehavior.floating,
               duration: const Duration(seconds: 1),
             ),
           );
@@ -97,6 +99,7 @@ class _ProductCardState extends State<ProductCard>
           const SnackBar(
             content: Text('Failed to update wishlist'),
             backgroundColor: Colors.red,
+            behavior: SnackBarBehavior.floating,
           ),
         );
       }
@@ -111,130 +114,201 @@ class _ProductCardState extends State<ProductCard>
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: Colors.grey.shade200),
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.04),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+        border: Border.all(color: Colors.grey.shade100),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Image Section
           Stack(
             children: [
-              CommonImage(
-                imageUrl: product.image,
-                height: 180,
-                width: double.infinity,
+              Container(
+                decoration: BoxDecoration(
+                  color: Colors
+                      .grey[50], // Subtle background for transparent images
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(16),
+                  ),
+                ),
+                child: AspectRatio(
+                  aspectRatio: 1.0, // Square aspect ratio
+                  child: ClipRRect(
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(16),
+                    ),
+                    child: CommonImage(
+                      imageUrl: product.image,
+                      fit: BoxFit
+                          .contain, // Contain ensures the whole product is visible
+                    ),
+                  ),
+                ),
               ),
+
+              // Discount Tag
               if (product.discountPercent > 0)
                 Positioned(
-                  top: 10,
-                  left: 10,
+                  top: 0,
+                  left: 0,
                   child: Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 8,
                       vertical: 4,
                     ),
-                    decoration: BoxDecoration(
-                      color: Colors.redAccent,
-                      borderRadius: BorderRadius.circular(8),
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFE53935), // Stronger red
+                      borderRadius: BorderRadius.only(
+                        topLeft: Radius.circular(16),
+                        bottomRight: Radius.circular(12),
+                      ),
                     ),
                     child: Text(
                       '${product.discountPercent.toStringAsFixed(0)}% OFF',
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 10,
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
                   ),
                 ),
+
+              // Wishlist Button
               Positioned(
-                top: 5,
-                right: 5,
-                child: IconButton(
-                  icon: Icon(
-                    _isWishlisted ? Icons.favorite : Icons.favorite_border,
-                    size: 20,
-                    color: _isWishlisted ? Colors.pinkAccent : Colors.black54,
+                top: 4,
+                right: 4,
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(50),
+                    onTap: _toggleWishlist,
+                    child: Padding(
+                      padding: const EdgeInsets.all(8.0),
+                      child: Icon(
+                        _isWishlisted ? Icons.favorite : Icons.favorite_border,
+                        size: 20,
+                        color: _isWishlisted
+                            ? const Color(0xFFFF4081)
+                            : Colors.grey[400],
+                      ),
+                    ),
                   ),
-                  onPressed: _toggleWishlist,
                 ),
               ),
             ],
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(8.0, 2.0, 8.0, 6.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.start,
-              children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      product.name,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 12,
-                        color: Colors.black87,
+
+          // Details Section
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.all(8.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Unit/Weight
+                      Text(
+                        product.unit,
+                        style: TextStyle(
+                          fontSize: 10,
+                          color: Colors.grey[500],
+                          fontWeight: FontWeight.w500,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      product.unit,
-                      style: TextStyle(fontSize: 10, color: Colors.grey[600]),
-                    ),
-                  ],
-                ),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Flexible(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            '₹${product.price.toStringAsFixed(0)}',
-                            style: const TextStyle(
-                              color: Colors.blueAccent,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 14,
-                            ),
-                          ),
-                          if (product.discountPercent > 0)
+                      const SizedBox(height: 2),
+                      // Product Name
+                      Text(
+                        product.name,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 12,
+                          color: Color(0xFF1A1A1A),
+                          height: 1.2,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+
+                  // Price and Add Button Layer
+                  const SizedBox(height: 2),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      // Pricing
+                      Flexible(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (product.discountPercent > 0)
+                              Text(
+                                '₹${product.mrp.toStringAsFixed(0)}',
+                                style: TextStyle(
+                                  decoration: TextDecoration.lineThrough,
+                                  color: Colors.grey[400],
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
                             Text(
-                              '₹${product.mrp.toStringAsFixed(0)}',
+                              '₹${product.price.toStringAsFixed(0)}',
                               style: const TextStyle(
-                                decoration: TextDecoration.lineThrough,
-                                color: Colors.grey,
-                                fontSize: 10,
+                                color: Color(0xFF1A1A1A),
+                                fontWeight: FontWeight.w800,
+                                fontSize: 15,
                               ),
                             ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                    InkWell(
-                      onTap: () => _addToCart(context),
-                      borderRadius: BorderRadius.circular(8),
-                      child: Container(
-                        padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(
-                          color: Colors.blueAccent.withValues(alpha: 0.1),
+
+                      // Add Button
+                      Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          onTap: () => _addToCart(context),
                           borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: const Icon(
-                          Icons.add,
-                          size: 18,
-                          color: Colors.blueAccent,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              border: Border.all(color: Colors.green),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: const Text(
+                              'ADD',
+                              style: TextStyle(
+                                color: Colors.green,
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-              ],
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ],

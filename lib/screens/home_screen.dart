@@ -8,6 +8,7 @@ import '../models/retailer.dart';
 import '../models/category.dart';
 import 'wishlist_screen.dart';
 import 'category_products_screen.dart';
+// import 'package:cached_network_image/cached_network_image.dart'; // Ensure this is available if used, otherwise use CommonImage
 
 class HomeScreen extends StatefulWidget {
   final Retailer retailer;
@@ -34,13 +35,11 @@ class _HomeScreenState extends State<HomeScreen> {
   String _errorMessage = '';
   String _userReferralCode = '';
   bool _isProfileLoading = false;
-  bool _isSearching = false;
 
   @override
   void initState() {
     super.initState();
     _fetchData();
-    // _searchController.addListener(_onSearchChanged);
   }
 
   @override
@@ -56,7 +55,6 @@ class _HomeScreenState extends State<HomeScreen> {
     });
 
     try {
-      // Fetch retailer-specific categories and featured products concurrently
       final results = await Future.wait([
         _apiService.getRetailerCategories(widget.retailer.id),
         _apiService.getFeaturedProducts(widget.retailer.id),
@@ -107,7 +105,6 @@ class _HomeScreenState extends State<HomeScreen> {
           _isLoading = false;
         });
 
-        // Fetch profile for referral code if not already fetched
         if (_userReferralCode.isEmpty) {
           _fetchUserProfile();
         }
@@ -154,66 +151,130 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: _isSearching
-            ? TextField(
-                controller: _searchController,
-                autofocus: true,
-                style: const TextStyle(color: Colors.black87, fontSize: 16),
-                decoration: const InputDecoration(
-                  hintText: 'Search products...',
-                  hintStyle: TextStyle(color: Colors.grey),
-                  border: InputBorder.none,
-                ),
-                onChanged: (value) {
-                  // _onSearchChanged will handle the filtering
-                },
-              )
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text('Order Easy', style: TextStyle(fontSize: 16)),
-                  Text(
-                    widget.retailer.shopName,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.normal,
+      backgroundColor: Colors.grey[50], // Light background
+      body: SafeArea(
+        child: Column(
+          children: [
+            _buildCustomHeader(),
+            Expanded(child: _buildBody()),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCustomHeader() {
+    return Container(
+      color: Colors.white,
+      padding: const EdgeInsets.only(left: 16, right: 16, top: 12, bottom: 16),
+      child: Column(
+        children: [
+          // Top Row: Retailer Info & Actions
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.location_on,
+                          color: Colors.blueAccent,
+                          size: 18,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          'Shopping at',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Colors.grey[600],
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
                     ),
+                    const SizedBox(height: 2),
+                    GestureDetector(
+                      onTap: widget.onChangeRetailer,
+                      child: Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              widget.retailer.shopName,
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.black87,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          const Icon(
+                            Icons.keyboard_arrow_down,
+                            color: Colors.black54,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Row(
+                children: [
+                  IconButton(
+                    icon: const Icon(
+                      Icons.favorite_border,
+                      color: Colors.black87,
+                    ),
+                    tooltip: 'Wishlist',
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const WishlistScreen(),
+                        ),
+                      );
+                    },
                   ),
                 ],
               ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.store),
-            tooltip: 'Change Retailer',
-            onPressed: widget.onChangeRetailer,
+            ],
           ),
-          IconButton(
-            icon: const Icon(Icons.favorite),
-            tooltip: 'Wishlist',
-            onPressed: () {
-              Navigator.push(
+          const SizedBox(height: 16),
+          // Search Bar
+          GestureDetector(
+            onTap: () {
+              // Navigate to search screen or focus search
+              // For now, simple interaction or we can open a search delegate
+              Navigator.of(
                 context,
-                MaterialPageRoute(builder: (context) => const WishlistScreen()),
-              );
+              ).pushNamed('/search_results', arguments: widget.retailer.id);
             },
-          ),
-          IconButton(
-            icon: Icon(_isSearching ? Icons.close : Icons.search),
-            onPressed: () {
-              setState(() {
-                if (_isSearching) {
-                  _isSearching = false;
-                  _searchController.clear();
-                } else {
-                  _isSearching = true;
-                }
-              });
-            },
+            child: Container(
+              height: 48,
+              decoration: BoxDecoration(
+                color: Colors.grey[100],
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.grey[300]!),
+              ),
+              child: Row(
+                children: [
+                  const SizedBox(width: 12),
+                  Icon(Icons.search, color: Colors.grey[600]),
+                  const SizedBox(width: 12),
+                  Text(
+                    'Search for products...',
+                    style: TextStyle(color: Colors.grey[500], fontSize: 15),
+                  ),
+                ],
+              ),
+            ),
           ),
         ],
       ),
-      body: _buildBody(),
     );
   }
 
@@ -242,15 +303,16 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Referral Banner
-            _buildReferralBanner(),
-
             // Categories Section
             if (_categories.isNotEmpty) ...[
+              const SizedBox(height: 16),
               _buildSectionHeader(
-                'Shop by Category',
+                'Explore by Category',
                 onSeeAll: () {
-                  Navigator.pushNamed(context, '/categories');
+                  Navigator.pushNamed(
+                    context,
+                    '/categories',
+                  ); // Ensure this route is defined or use Navigator.push
                 },
               ),
               _buildCategoriesGrid(),
@@ -258,16 +320,23 @@ class _HomeScreenState extends State<HomeScreen> {
 
             // Featured Products Section
             if (_featuredProducts.isNotEmpty) ...[
+              const SizedBox(height: 8),
               _buildSectionHeader('Featured Products'),
               _buildFeaturedProductsList(),
             ],
 
+            // Referral Banner
+            _buildReferralBanner(),
+
             // View All Products Button
             Padding(
-              padding: const EdgeInsets.all(16.0),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 16.0,
+                vertical: 24.0,
+              ),
               child: SizedBox(
                 width: double.infinity,
-                child: ElevatedButton.icon(
+                child: ElevatedButton(
                   onPressed: () {
                     Navigator.push(
                       context,
@@ -279,19 +348,25 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     );
                   },
-                  icon: const Icon(Icons.grid_view),
-                  label: const Text('View All Products'),
                   style: ElevatedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    backgroundColor: Colors.white,
+                    foregroundColor: Colors.blueAccent,
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(vertical: 16),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
+                      side: const BorderSide(color: Colors.blueAccent),
                     ),
+                  ),
+                  child: const Text(
+                    'View All Products',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                   ),
                 ),
               ),
             ),
 
-            const SizedBox(height: 20),
+            const SizedBox(height: 40),
           ],
         ),
       ),
@@ -300,7 +375,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildSectionHeader(String title, {VoidCallback? onSeeAll}) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 24, 16, 12),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
@@ -308,112 +383,95 @@ class _HomeScreenState extends State<HomeScreen> {
             title,
             style: const TextStyle(
               fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: Colors.black87,
+              fontWeight: FontWeight.w800,
+              color: Color(0xFF1A1A1A),
             ),
           ),
           if (onSeeAll != null)
-            TextButton(onPressed: onSeeAll, child: const Text('See All')),
+            GestureDetector(
+              onTap: onSeeAll,
+              child: Row(
+                children: const [
+                  Text(
+                    'See All',
+                    style: TextStyle(
+                      color: Colors.blueAccent,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  Icon(
+                    Icons.arrow_forward_ios,
+                    size: 12,
+                    color: Colors.blueAccent,
+                  ),
+                ],
+              ),
+            ),
         ],
       ),
     );
   }
 
   Widget _buildCategoriesGrid() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: GridView.builder(
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 3,
-          childAspectRatio: 1.0,
-          crossAxisSpacing: 12,
-          mainAxisSpacing: 12,
-        ),
-        itemCount: _categories.length > 9 ? 9 : _categories.length,
+    // Limit to 8 items (2 rows of 4, or similar) then show "See all" effectively via the header
+    final displayCategories = _categories.take(12).toList();
+
+    return SizedBox(
+      height: 110, // Adjust height based on content
+      child: ListView.builder(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        scrollDirection: Axis.horizontal,
+        itemCount: displayCategories.length,
         itemBuilder: (context, index) {
-          final category = _categories[index];
-          return _buildCategoryCard(category);
+          return _buildCategoryItem(displayCategories[index]);
         },
       ),
     );
   }
 
-  Widget _buildCategoryCard(Category category) {
-    // Define category icons mapping
-    final Map<String, IconData> categoryIcons = {
-      'grocery': Icons.shopping_basket,
-      'groceries': Icons.shopping_basket,
-      'fruits': Icons.apple,
-      'vegetables': Icons.eco,
-      'dairy': Icons.egg_alt,
-      'beverages': Icons.local_drink,
-      'snacks': Icons.cookie,
-      'bakery': Icons.bakery_dining,
-      'meat': Icons.kebab_dining,
-      'seafood': Icons.set_meal,
-      'frozen': Icons.ac_unit,
-      'household': Icons.home,
-      'personal care': Icons.face,
-      'baby': Icons.child_care,
-      'pet': Icons.pets,
-      'electronics': Icons.devices,
-      'clothing': Icons.checkroom,
-      'default': Icons.category,
-    };
-
-    IconData getIconForCategory(String categoryName) {
-      final lowerName = categoryName.toLowerCase();
-      for (final entry in categoryIcons.entries) {
-        if (lowerName.contains(entry.key)) {
-          return entry.value;
-        }
-      }
-      return categoryIcons['default']!;
+  Widget _buildCategoryItem(Category category) {
+    // Simple mapping for icons if image not available
+    IconData getIconForCategory(String name) {
+      final lower = name.toLowerCase();
+      if (lower.contains('fruit') || lower.contains('veg')) return Icons.eco;
+      if (lower.contains('dairy')) return Icons.egg_alt;
+      if (lower.contains('drink') || lower.contains('bev'))
+        return Icons.local_drink;
+      if (lower.contains('snack')) return Icons.cookie;
+      if (lower.contains('home')) return Icons.home;
+      return Icons.grid_view;
     }
 
     return GestureDetector(
       onTap: () => _navigateToCategory(category),
       child: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.08),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
+        width: 80,
+        margin: const EdgeInsets.symmetric(horizontal: 4),
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
-              padding: const EdgeInsets.all(12),
+              height: 60,
+              width: 60,
               decoration: BoxDecoration(
-                color: Colors.blue.withOpacity(0.1),
+                color: Colors.blue[50],
                 shape: BoxShape.circle,
+                // image: category.image != null ? DecorationImage(image: NetworkImage(category.image!)) : null,
               ),
               child: Icon(
                 getIconForCategory(category.name),
-                size: 28,
-                color: Colors.blue.shade600,
+                color: Colors.blueAccent,
               ),
             ),
             const SizedBox(height: 8),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Text(
-                category.name,
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w500,
-                ),
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
+            Text(
+              category.name,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w500,
+                color: Colors.black87,
               ),
             ),
           ],
@@ -424,7 +482,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildFeaturedProductsList() {
     return SizedBox(
-      height: 240,
+      height: 290, // Increased height to prevent overflow
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -432,7 +490,7 @@ class _HomeScreenState extends State<HomeScreen> {
         itemBuilder: (context, index) {
           final product = _featuredProducts[index];
           return Container(
-            width: 160,
+            width: 170, // Fixed width for cards
             margin: const EdgeInsets.only(right: 12),
             child: GestureDetector(
               onTap: () {
@@ -452,113 +510,152 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildReferralBanner() {
     return Container(
       margin: const EdgeInsets.all(16),
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [Colors.blue.shade600, Colors.blue.shade400],
+        gradient: const LinearGradient(
+          colors: [Color(0xFF6A1B9A), Color(0xFF8E24AA)], // Purple gradient
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: Colors.blue.withOpacity(0.3),
-            blurRadius: 8,
+            color: Colors.purple.withOpacity(0.3),
+            blurRadius: 10,
             offset: const Offset(0, 4),
           ),
         ],
       ),
       child: Column(
         children: [
-          const Text(
-            'Your Referral Code for this Shop',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-            ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: const [
+              Icon(Icons.stars, color: Colors.amber, size: 28),
+              SizedBox(width: 8),
+              Text(
+                'Refer & Earn',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 8),
           const Text(
-            'Share this code with friends! You both earn points when they shop here.',
+            'Share your code and earn rewards together!',
             textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.white, fontSize: 13),
+            style: TextStyle(color: Colors.white70, fontSize: 13),
           ),
           const SizedBox(height: 16),
           if (_isProfileLoading)
             const Center(child: CircularProgressIndicator(color: Colors.white))
           else if (_userReferralCode.isNotEmpty)
-            Column(
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 10,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.2),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.white),
-                  ),
-                  child: Text(
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 24),
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.15),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.white30),
+              ),
+              child: Column(
+                children: [
+                  SelectableText(
                     _userReferralCode,
                     style: const TextStyle(
                       color: Colors.white,
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 2,
+                      fontSize: 28,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 4,
                     ),
                   ),
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    ElevatedButton.icon(
-                      onPressed: () {
-                        Clipboard.setData(
-                          ClipboardData(text: _userReferralCode),
-                        );
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Referral code copied!'),
-                          ),
-                        );
-                      },
-                      icon: const Icon(Icons.copy, size: 18),
-                      label: const Text('Copy'),
-                      style: ElevatedButton.styleFrom(
-                        foregroundColor: Colors.blue,
-                        backgroundColor: Colors.white,
+                  const SizedBox(height: 12),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      _buildActionButton(
+                        icon: Icons.copy,
+                        label: 'Copy',
+                        onTap: () {
+                          Clipboard.setData(
+                            ClipboardData(text: _userReferralCode),
+                          );
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Copied!'),
+                              duration: Duration(seconds: 1),
+                            ),
+                          );
+                        },
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    ElevatedButton.icon(
-                      onPressed: () {
-                        Clipboard.setData(
-                          ClipboardData(text: _userReferralCode),
-                        );
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Code copied to share!'),
-                          ),
-                        );
-                      },
-                      icon: const Icon(Icons.share, size: 18),
-                      label: const Text('Share'),
-                      style: ElevatedButton.styleFrom(
-                        foregroundColor: Colors.blue,
-                        backgroundColor: Colors.white,
+                      const SizedBox(width: 16),
+                      _buildActionButton(
+                        icon: Icons.share,
+                        label: 'Share',
+                        onTap: () {
+                          // Implement share function
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Sharing enabled!'),
+                              duration: Duration(seconds: 1),
+                            ),
+                          );
+                        },
                       ),
-                    ),
-                  ],
-                ),
-              ],
+                    ],
+                  ),
+                ],
+              ),
             )
           else
-            const Text(
-              'Log in to see your referral code.',
-              style: TextStyle(color: Colors.white70),
+            TextButton(
+              onPressed: () {
+                Navigator.pushNamed(context, '/login');
+              },
+              child: const Text(
+                'Login to view',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
             ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildActionButton({
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(30),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(30),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 16, color: Colors.purple),
+            const SizedBox(width: 4),
+            Text(
+              label,
+              style: const TextStyle(
+                color: Colors.purple,
+                fontWeight: FontWeight.bold,
+                fontSize: 12,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

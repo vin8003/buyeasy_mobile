@@ -121,6 +121,7 @@ class _CategoryProductsScreenState extends State<CategoryProductsScreen> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
+      backgroundColor: Colors.white,
       builder: (context) {
         return Container(
           padding: const EdgeInsets.symmetric(vertical: 20),
@@ -131,7 +132,7 @@ class _CategoryProductsScreenState extends State<CategoryProductsScreen> {
                 'Sort By',
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 16),
               _buildSortOption(SortOption.name, 'Name', Icons.sort_by_alpha),
               _buildSortOption(
                 SortOption.priceLowToHigh,
@@ -143,6 +144,7 @@ class _CategoryProductsScreenState extends State<CategoryProductsScreen> {
                 'Price: High to Low',
                 Icons.trending_down,
               ),
+              const SizedBox(height: 20),
             ],
           ),
         );
@@ -182,7 +184,10 @@ class _CategoryProductsScreenState extends State<CategoryProductsScreen> {
   }
 
   double _calculateAspectRatio(double width) {
-    return 0.6; // Consistent aspect ratio for better content fitting
+    // Current ProductCard has ~1:1 image + details.
+    // Roughly width / (width + height_of_details)
+    // Adjust to ensure no overflow
+    return 0.58;
   }
 
   @override
@@ -203,19 +208,24 @@ class _CategoryProductsScreenState extends State<CategoryProductsScreen> {
         ),
         backgroundColor: Colors.white,
         elevation: 0,
+        centerTitle: true,
         iconTheme: const IconThemeData(color: Colors.black87),
       ),
       body: Column(
         children: [
           if (!_isLoading && _errorMessage.isEmpty && _products.isNotEmpty)
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
                 color: Colors.white,
-                border: Border(
-                  bottom: BorderSide(color: Colors.grey[200]!),
-                  top: BorderSide(color: Colors.grey[100]!),
-                ),
+                border: Border(bottom: BorderSide(color: Colors.grey[200]!)),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.03),
+                    offset: const Offset(0, 2),
+                    blurRadius: 4,
+                  ),
+                ],
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -223,35 +233,70 @@ class _CategoryProductsScreenState extends State<CategoryProductsScreen> {
                   Text(
                     '${_products.length} Items',
                     style: TextStyle(
-                      color: Colors.grey[600],
-                      fontWeight: FontWeight.w500,
+                      color: Colors.grey[800],
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14,
                     ),
                   ),
                   Row(
                     children: [
-                      TextButton.icon(
-                        onPressed: _showSortBottomSheet,
-                        icon: const Icon(Icons.sort, size: 20),
-                        label: const Text('Sort'),
-                        style: TextButton.styleFrom(
-                          foregroundColor: Colors.black87,
+                      InkWell(
+                        onTap: _showSortBottomSheet,
+                        borderRadius: BorderRadius.circular(8),
+                        child: Padding(
+                          padding: const EdgeInsets.all(8.0),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.sort,
+                                size: 18,
+                                color: Colors.grey[800],
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                "Sort",
+                                style: TextStyle(
+                                  color: Colors.grey[800],
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                      const SizedBox(width: 10),
-                      const VerticalDivider(
-                        width: 1,
-                        indent: 10,
-                        endIndent: 10,
-                      ),
-                      const SizedBox(width: 10),
-                      TextButton.icon(
-                        onPressed: () {
-                          // Filter action
+                      const SizedBox(width: 8),
+                      Container(height: 20, width: 1, color: Colors.grey[300]),
+                      const SizedBox(width: 8),
+                      InkWell(
+                        onTap: () {
+                          // Filter logic
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text("Coming Soon"),
+                              duration: Duration(seconds: 1),
+                            ),
+                          );
                         },
-                        icon: const Icon(Icons.filter_list, size: 20),
-                        label: const Text('Filter'),
-                        style: TextButton.styleFrom(
-                          foregroundColor: Colors.black87,
+                        borderRadius: BorderRadius.circular(8),
+                        child: Padding(
+                          padding: const EdgeInsets.all(8.0),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.filter_list,
+                                size: 18,
+                                color: Colors.grey[800],
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                "Filter",
+                                style: TextStyle(
+                                  color: Colors.grey[800],
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ],
@@ -271,7 +316,24 @@ class _CategoryProductsScreenState extends State<CategoryProductsScreen> {
                 ? _buildErrorState()
                 : _products.isEmpty
                 ? _buildEmptyState()
-                : _buildProductGrid(columns, aspectRatio),
+                : GridView.builder(
+                    padding: const EdgeInsets.all(16.0),
+                    itemCount: _products.length,
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: columns,
+                      childAspectRatio: aspectRatio,
+                      crossAxisSpacing: 12, // Tighter spacing
+                      mainAxisSpacing: 12,
+                    ),
+                    itemBuilder: (ctx, i) {
+                      return ProductCard(
+                        product: _products[i],
+                        isWishlisted: _wishlistedProductIds.contains(
+                          _products[i].id,
+                        ),
+                      );
+                    },
+                  ),
           ),
         ],
       ),
@@ -336,25 +398,6 @@ class _CategoryProductsScreenState extends State<CategoryProductsScreen> {
           ),
         ],
       ),
-    );
-  }
-
-  Widget _buildProductGrid(int columns, double aspectRatio) {
-    return GridView.builder(
-      padding: const EdgeInsets.all(16.0),
-      itemCount: _products.length,
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: columns,
-        childAspectRatio: aspectRatio, // Slightly adjusted for better fit
-        crossAxisSpacing: 16,
-        mainAxisSpacing: 16,
-      ),
-      itemBuilder: (ctx, i) {
-        return ProductCard(
-          product: _products[i],
-          isWishlisted: _wishlistedProductIds.contains(_products[i].id),
-        );
-      },
     );
   }
 }
