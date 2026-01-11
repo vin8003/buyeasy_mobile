@@ -32,12 +32,23 @@ class _HomeContainerState extends State<HomeContainer> {
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
   final ApiService _apiService = ApiService();
   StreamSubscription? _notificationSubscription;
+  late final AppLifecycleListener _listener;
 
   @override
   void initState() {
     super.initState();
+    _listener = AppLifecycleListener(onResume: _checkTokenOnResume);
     _checkAddresses();
     _listenForNotifications();
+  }
+
+  Future<void> _checkTokenOnResume() async {
+    final isValid = await _apiService.verifyToken();
+    if (!isValid && mounted) {
+      // Using the GLOBAL navigator key from ApiService (or context if possible) to logout/login
+      // Since verifyToken internally attempts refresh and returns false only if ALL fails:
+      _apiService.logout();
+    }
   }
 
   void _listenForNotifications() {
@@ -226,6 +237,7 @@ class _HomeContainerState extends State<HomeContainer> {
 
   @override
   void dispose() {
+    _listener.dispose();
     _notificationSubscription?.cancel();
     super.dispose();
   }

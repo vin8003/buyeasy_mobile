@@ -32,9 +32,20 @@ class _SplashScreenState extends State<SplashScreen> {
     if (!mounted) return;
 
     if (token != null && token.isNotEmpty) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (context) => HomeContainer()),
-      );
+      // Verify the token with the backend
+      bool isValid = await ApiService().verifyToken();
+      if (!mounted) return;
+
+      if (isValid) {
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (context) => HomeContainer()),
+        );
+      } else {
+        // Token invalid and refresh failed -> Go to Welcome/Login
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (context) => WelcomeScreen()),
+        );
+      }
     } else {
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(builder: (context) => WelcomeScreen()),
