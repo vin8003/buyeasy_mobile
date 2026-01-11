@@ -200,47 +200,83 @@ class ApiService {
     }
   }
 
+  DateTime? _lastVerified;
+
   Future<bool> verifyToken() async {
     if (_accessToken == null) return false;
 
+    // Cache verification for 5 minutes to prevent 429s (Too Many Requests)
+    if (_lastVerified != null &&
+        DateTime.now().difference(_lastVerified!) <
+            const Duration(minutes: 5)) {
+      return true;
+    }
+
+    // Use a fresh Dio instance to avoid interceptors
+    final tempDio = Dio(
+      BaseOptions(
+        baseUrl: _baseUrl,
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+      ),
+    );
+
     try {
-      // Use a new Dio instance to avoid interceptors for this check
-      // or just ensure we handle the error manually.
-      // Actually, we can use the main _dio, but we need to be careful about loops.
-      // SimpleJWT verify endpoint usually takes the token in the body.
-      final response = await _dio.post(
+      final response = await tempDio.post(
         'auth/token/verify/',
         data: {'token': _accessToken},
       );
 
-      return response.statusCode == 200;
+      if (response.statusCode == 200) {
+        _lastVerified = DateTime.now();
+        return true;
+      }
+      return false;
     } catch (e) {
-      // If verify fails, it might be expired.
-      // We should try to refresh it.
+      // If verify fails, try to refresh
       try {
-        final newAccessToken = await _refreshTokenAndGetNew();
-        return newAccessToken != null;
+        final newAccessToken = await _refreshTokenAndGetNew(dioClient: tempDio);
+        if (newAccessToken != null) {
+          _lastVerified = DateTime.now();
+          return true;
+        }
+        return false;
       } catch (refreshError) {
         return false;
       }
     }
   }
 
-  Future<String?> _refreshTokenAndGetNew() async {
+  Future<String?> _refreshTokenAndGetNew({Dio? dioClient}) async {
     try {
       if (_refreshToken == null) {
         return null;
       }
-      // NOTE: Standard Dio call here will trigger interceptors.
-      // But we added logic in onRequest to SKIP Auth header for this path.
-      final response = await _dio.post(
+
+      // Use provided dio or create a new temp one (for interceptor calls, we might want to avoid main dio too?)
+      // Interceptor calls this. If interceptor calls this, it should probably also avoid "recursive" interception.
+      // So using a raw Dio here is always safer for the refresh request itself.
+      final client =
+          dioClient ??
+          Dio(
+            BaseOptions(
+              baseUrl: _baseUrl,
+              headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+              },
+            ),
+          );
+
+      final response = await client.post(
         'auth/token/refresh/',
         data: {'refresh': _refreshToken},
       );
 
       if (response.statusCode == 200) {
         final newAccess = response.data['access'];
-        // Backend might return a new refresh token too, if configured (SimpleJWT rotation)
         final newRefresh = response.data['refresh'] ?? _refreshToken;
 
         await setAuthToken(newAccess, newRefresh);
@@ -249,8 +285,6 @@ class ApiService {
     } catch (e) {
       print('Token Refresh Failed: $e');
       if (e is DioException) {
-        // If the error confirms the token is invalid/expired (401), we should definitely return null
-        // so the caller knows to logout.
         if (e.response?.statusCode == 401) {
           return null;
         }
