@@ -412,6 +412,70 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             ),
             const SizedBox(height: 20),
 
+            // UPI Payment Details
+            if (_order!['payment_mode'] == 'upi' &&
+                _order!['retailer_upi_id'] != null) ...[
+              const Text(
+                'UPI Payment Details',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 10),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  border: Border.all(color: Colors.grey.shade300),
+                  borderRadius: BorderRadius.circular(12),
+                  color: Colors.grey.shade50,
+                ),
+                child: Column(
+                  children: [
+                    const Text(
+                      'Scan QR Code to Pay',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    if (_order!['retailer_upi_qr_code'] != null)
+                      CommonImage(
+                        imageUrl: _order!['retailer_upi_qr_code'],
+                        height: 200,
+                        width: 200,
+                        fit: BoxFit.contain,
+                      )
+                    else
+                      Container(
+                        height: 200,
+                        width: 200,
+                        color: Colors.grey[200],
+                        child: const Center(child: Text('No QR Code')),
+                      ),
+
+                    const SizedBox(height: 16),
+                    SelectableText(
+                      'UPI ID: ${_order!['retailer_upi_id']}',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Payable Amount: ₹${_order!['total_amount']}',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                        color: Colors.green,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+            ],
+
             // Item List
             const Text(
               'Order Items',

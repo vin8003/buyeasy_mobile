@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:dio/dio.dart';
 import '../services/api_service.dart';
 import '../models/address.dart';
+import '../models/retailer.dart';
 import '../models/reward_configuration.dart';
 import 'address_list_screen.dart';
 import 'phone_verification_screen.dart';
@@ -35,11 +36,28 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   double _userRewardPoints = 0.0;
   double _discountFromPoints = 0.0;
 
+  // Retailer
+  Retailer? _retailer;
+
   @override
   void initState() {
     super.initState();
     _fetchAddresses();
     _fetchRewardData();
+    _fetchRetailerDetails();
+  }
+
+  Future<void> _fetchRetailerDetails() async {
+    try {
+      final response = await _apiService.getRetailerDetails(widget.retailerId);
+      if (response.statusCode == 200) {
+        setState(() {
+          _retailer = Retailer.fromJson(response.data);
+        });
+      }
+    } catch (e) {
+      debugPrint('Error fetching retailer details: $e');
+    }
   }
 
   Future<void> _fetchAddresses() async {
@@ -212,6 +230,68 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               groupValue: _paymentMode,
               onChanged: (value) => setState(() => _paymentMode = value!),
             ),
+
+            if (_retailer != null &&
+                (_retailer!.upiId != null && _retailer!.upiId!.isNotEmpty))
+              RadioListTile<String>(
+                title: const Text('Pay via UPI'),
+                subtitle: const Text('Directly pay to retailer UPI'),
+                value: 'upi',
+                groupValue: _paymentMode,
+                onChanged: (value) => setState(() => _paymentMode = value!),
+              ),
+
+            if (_paymentMode == 'upi' && _retailer != null)
+              Container(
+                margin: const EdgeInsets.only(top: 16),
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  border: Border.all(color: Colors.grey.shade300),
+                  borderRadius: BorderRadius.circular(8),
+                  color: Colors.grey.shade50,
+                ),
+                child: Column(
+                  children: [
+                    Text(
+                      'Scan QR Code to Pay',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    if (_retailer!.upiQrCode != null)
+                      Image.network(
+                        _apiService.formatImageUrl(_retailer!.upiQrCode),
+                        height: 200,
+                        width: 200,
+                        fit: BoxFit.contain,
+                      )
+                    else
+                      Container(
+                        height: 200,
+                        width: 200,
+                        color: Colors.grey[200],
+                        child: Center(child: Text('No QR Code')),
+                      ),
+
+                    const SizedBox(height: 16),
+                    SelectableText(
+                      'UPI ID: ${_retailer!.upiId}',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Please complete the payment in your UPI app and then place the order.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: Colors.grey[600], fontSize: 12),
+                    ),
+                  ],
+                ),
+              ),
 
             const SizedBox(height: 24),
 

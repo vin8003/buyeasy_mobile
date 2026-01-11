@@ -10,6 +10,8 @@ class Retailer {
   final String? logo;
   final bool offersDelivery;
   final bool offersPickup;
+  final String? upiId;
+  final String? upiQrCode;
 
   Retailer({
     required this.id,
@@ -23,6 +25,8 @@ class Retailer {
     this.logo,
     required this.offersDelivery,
     required this.offersPickup,
+    this.upiId,
+    this.upiQrCode,
   });
 
   factory Retailer.fromJson(Map<String, dynamic> json) {
@@ -40,6 +44,8 @@ class Retailer {
       logo: json['logo'],
       offersDelivery: json['offers_delivery'] ?? false,
       offersPickup: json['offers_pickup'] ?? false,
+      upiId: json['upi_id'],
+      upiQrCode: json['upi_qr_code'],
     );
   }
 }
